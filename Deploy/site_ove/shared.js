@@ -87,12 +87,12 @@ const PHASE_KEYS=PHASE_NAMES.slice();
 
 // Hosted CO document URLs (relative to site root) — used when CO has no docUrl/docLink
 const CO_DOC_URLS={
-  'CO-001':'CO-001.pdf','CO-002':'CO-002.pdf','CO-003':'CO-003.pdf',
-  'CO-004':'CO-004.pdf','CO-005':'CO-005.pdf','CO-006':'CO-006.pdf',
-  'CO-007':'CO-007.pdf','CO-7.5':'CO-7.5.pdf','CO-008':'change-orders/CO-008.pdf','CO-009':'change-orders/CO-009.pdf','CO-010':'CO-010.pdf',
-  'CO-011':'CO-011.pdf','CO-012':'CO-012.pdf',
-  'CO-013':'CO-013.pdf','CO-014':'CO-014.pdf',
-  'CO-017':'CO-017.pdf','CO-018':'change-orders/CO-018.pdf',
+  'CO-001':'change-orders/CO-001.pdf','CO-002':'change-orders/CO-002.pdf','CO-003':'change-orders/CO-003.pdf',
+  'CO-004':'change-orders/CO-004.pdf','CO-005':'change-orders/CO-005.pdf','CO-006':'change-orders/CO-006.pdf',
+  'CO-007':'change-orders/CO-007.pdf','CO-7.5':'change-orders/CO-7.5.pdf','CO-008':'change-orders/CO-008.pdf','CO-009':'change-orders/CO-009.pdf','CO-010':'change-orders/CO-010.pdf',
+  'CO-011':'change-orders/CO-011.pdf','CO-012':'change-orders/CO-012.pdf',
+  'CO-013':'change-orders/CO-013.pdf','CO-014':'change-orders/CO-014.pdf',
+  'CO-017':'change-orders/CO-017.pdf','CO-018':'change-orders/CO-018.pdf',
   'CO-022':'change-orders/CO-022.pdf',
   'CO-023':'change-orders/CO-023.pdf'
 };
