@@ -1,4 +1,4 @@
-<!doctype html><!-- build:20261130_final_68page_electrical_field_set -->
+<!doctype html><!-- build:20261202_final_73page_electrical_field_set -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>OVE subs — Final Actual Electrical Field Set (68 Pages)</title>
+  <title>OVE subs — Final Actual Electrical Field Set (73 Pages)</title>
   <style>
 :root{--bg:#0c1220;--card:#141e30;--card2:#1a2640;--hover:#1e2d4a;--bdr:#2a3a55;--bdr2:#354766;--txt:#e8edf5;--txt2:#8899b0;--dim:#5a6d85;--blue:#3b82f6;--green:#22c55e;--yellow:#eab308;--red:#ef4444;--orange:#f59e0b;--cyan:#06b6d4;--purple:#8b5cf6}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -118,11 +118,11 @@ body{padding-top:56px;font-family:'SF Pro Display',-apple-system,BlinkMacSystemF
       <div>
         <h1 class="hero-title">Final Actual Electrical Field Set</h1>
         <p class="hero-sub">
-          Oak Valley Estates Lot 5 - issued November 30, 2026. This is the final field set for electrical construction and supersedes every earlier electrical package. It contains a title page, a complete index, and the approved 66-sheet drawing set in field order.
+          Oak Valley Estates Lot 5 - issued November 30, 2026. This is the final field set for electrical construction and supersedes every earlier electrical package. It contains a title page, a complete index, and the approved 71-sheet drawing set in field order (including E-L1–E-L3B 24V lighting cabinet backplate layouts).
         </p>
         <div class="hero-badges">
           <span class="pill">✓ FINAL ACTUAL SET</span>
-          <span class="pill info">68 PDF pages: title + index + 66 drawings</span>
+          <span class="pill info">73 PDF pages: title + index + 71 drawings (incl. E-L1–E-L3B LTG cabinets)</span>
           <span class="pill warn">Use this set - earlier packages are superseded</span>
         </div>
       </div>
@@ -244,14 +244,14 @@ body{padding-top:56px;font-family:'SF Pro Display',-apple-system,BlinkMacSystemF
         </div>
       </div>
       <div class="sheet-title-bar">
-        <div class="sheet-h2" id="sheetHeading">Final Actual Electrical Field Set — Title Page, Index, and 66 Drawings</div>
-        <div class="sheet-meta" id="sheetMeta">68 PDF pages · issued November 30, 2026</div>
+        <div class="sheet-h2" id="sheetHeading">Final Actual Electrical Field Set — Title Page, Index, and 71 Drawings</div>
+        <div class="sheet-meta" id="sheetMeta">73 PDF pages · updated December 2, 2026 (E-L1–E-L3B LTG cabinets added)</div>
         <div class="sheet-rev-note" id="sheetRevNote">This embedded document is the authoritative final set. Earlier 60-sheet Rev 3 material is not used here.</div>
       </div>
       <div class="canvas-stage" id="canvasStage">
         <img id="sheetImg" src="plans/electrical/rev3-2026-11-20/sheets/es1.png" alt="1. [E-S1] ADU Mech — MDP-400 + P1 Stud-Bay Shelly &amp; Wall Elev" />
       </div>
-      <iframe id="pdfFrame" class="pdf-frame" title="Final Actual Electrical Field Set — 68-page PDF"></iframe>
+      <iframe id="pdfFrame" class="pdf-frame" title="Final Actual Electrical Field Set — 73-page PDF"></iframe>
     </section>
 
     <section class="index-section" id="sheetIndex">
@@ -392,10 +392,10 @@ body{padding-top:56px;font-family:'SF Pro Display',-apple-system,BlinkMacSystemF
     else if (e.key === "ArrowLeft" && cur > 1) setPage(cur - 1, true);
     else if (e.key === "ArrowRight" && cur < SHEETS.length) setPage(cur + 1, true);
   });
-  setPage(parseHashPage() || 1, false);
+  const hp = parseHashPage() || 1;
   stage.style.display = "none";
   pdfFrame.style.display = "block";
-  pdfFrame.src = PDF_URL + "#page=1&view=FitH";
+  pdfFrame.src = PDF_URL + "#page=" + hp + "&view=FitH";
 })();
   </script>
 </body>
