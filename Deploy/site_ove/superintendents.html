@@ -59,7 +59,13 @@ button:hover{border-color:var(--green);color:#fff}
 .item-num.donow{border-color:rgba(34,197,94,.45);color:#86efac}
 .item-num.inprogress{border-color:rgba(59,130,246,.45);color:#93c5fd}
 .item-num.waiting{border-color:rgba(234,179,8,.45);color:#fde68a}
-.remove{height:28px;padding:0 8px;color:var(--red);background:transparent}
+.remove{height:28px;padding:0 8px;color:var(--red);background:transparent;font-size:12px}
+.edit-btn{height:28px;padding:0 8px;color:var(--cyan);background:transparent;font-size:12px}
+.item-actions,.note-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.edit-box{display:grid;gap:8px;margin-top:4px}
+.edit-box textarea{min-height:84px;padding:10px}
+.edit-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.edit-actions button{height:30px;padding:0 10px;font-size:12px}
 .notes{display:grid;gap:10px;padding:14px 16px}
 .note{border:1px solid var(--bdr);border-radius:8px;background:rgba(255,255,255,.025);padding:12px}
 .note-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--txt2);font-size:12px;margin-bottom:7px}
@@ -164,6 +170,7 @@ function loadState(){try{return cleanState(JSON.parse(localStorage.getItem(KEY))
 function saveLocalState(s){localStorage.setItem(KEY,JSON.stringify(cleanState(s)))}
 let state=loadState();
 let saving=false;
+let editing=null;
 const STATUSES=['Do now','In progress','Waiting'];
 function itemStatus(item){return item.status==='Do now'?'Do now':['Open','In progress'].includes(item.status)?'In progress':'Waiting'}
 function statusSlug(st){return st==='Do now'?'donow':st==='In progress'?'inprogress':'waiting'}
@@ -285,15 +292,59 @@ function render(){
   openChip.textContent=open+' do now';waitingChip.textContent=waiting+' waiting';doneChip.textContent=done+' in progress';todoCount.textContent=todos.length+' items';noteCount.textContent=notes.length+' notes';
   todoList.innerHTML=todos.length?todos.map((t,i)=>{
     const info=groupInfo(todos,i);
+    const isEditing=editing&&editing.kind==='todos'&&editing.id===t.id;
     const head=info.posInGroup===1?`<div class="group-head ${info.slug}"><span>${esc(info.st)}</span><span>#1–#${info.groupTotal} (${info.groupTotal})</span></div>`:'';
-    return `${head}<div class="todo" data-status="${esc(info.st)}" data-number="${info.posInGroup}">${numberBox('todos',i,info)}<div><div class="todo-title">${esc(t.text)}</div><div class="todo-meta"><span class="tag ${info.slug}">${esc(info.st)} #${info.posInGroup}</span><span>${esc(t.at)}</span></div>${controls('todos',t,i,todos.length,info)}</div><button class="remove" ${saving?'disabled':''} onclick="removeTodo(${i})">Remove</button></div>`;
+    const bodyHtml=isEditing
+      ?`<div class="edit-box"><input id="editInput" type="text" value="${esc(t.text)}" aria-label="Edit field item" onkeydown="handleEditKey(event,'todos','${esc(t.id)}')" ${saving?'disabled':''}><div class="edit-actions"><button class="primary" onclick="saveEdit('todos','${esc(t.id)}')" ${saving?'disabled':''}>Save</button><button onclick="cancelEdit()" ${saving?'disabled':''}>Cancel</button></div></div>`
+      :`<div class="todo-title">${esc(t.text)}</div>`;
+    return `${head}<div class="todo" data-status="${esc(info.st)}" data-number="${info.posInGroup}">${numberBox('todos',i,info)}<div>${bodyHtml}<div class="todo-meta"><span class="tag ${info.slug}">${esc(info.st)} #${info.posInGroup}</span><span>${esc(t.at)}</span></div>${controls('todos',t,i,todos.length,info)}</div><div class="item-actions"><button class="edit-btn" aria-label="Edit field item ${i+1}" ${saving||isEditing?'disabled':''} onclick="startEdit('todos',${i})">Edit</button><button class="remove" ${saving?'disabled':''} onclick="removeTodo(${i})">Remove</button></div></div>`;
   }).join(''):'<div class="empty">No field items yet.</div>';
   noteList.innerHTML=notes.length?notes.map((n,i)=>{
     const info=groupInfo(notes,i);
+    const isEditing=editing&&editing.kind==='notes'&&editing.id===n.id;
     const head=info.posInGroup===1?`<div class="group-head ${info.slug}"><span>${esc(info.st)}</span><span>#1–#${info.groupTotal} (${info.groupTotal})</span></div>`:'';
-    return `${head}<div class="note" data-status="${esc(info.st)}" data-number="${info.posInGroup}"><div class="note-top"><div class="note-top-left">${numberBox('notes',i,info)}<strong>${esc(n.author||'Field note')}</strong><span class="tag ${info.slug}">${esc(info.st)} #${info.posInGroup}</span></div><span>${esc(n.at)}</span><button class="remove" aria-label="Remove note ${i+1}" ${saving?'disabled':''} onclick="removeNote(${i})">Remove</button></div><div class="note-body">${esc(n.body)}</div>${controls('notes',n,i,notes.length,info)}</div>`;
+    const bodyHtml=isEditing
+      ?`<div class="edit-box"><input id="editAuthor" type="text" value="${esc(n.author||'Field note')}" placeholder="Author" aria-label="Edit note author" onkeydown="handleEditKey(event,'notes','${esc(n.id)}')" ${saving?'disabled':''}><textarea id="editBody" aria-label="Edit note body" onkeydown="handleEditKey(event,'notes','${esc(n.id)}')" ${saving?'disabled':''}>${esc(n.body)}</textarea><div class="edit-actions"><button class="primary" onclick="saveEdit('notes','${esc(n.id)}')" ${saving?'disabled':''}>Save</button><button onclick="cancelEdit()" ${saving?'disabled':''}>Cancel</button></div></div>`
+      :`<div class="note-body">${esc(n.body)}</div>`;
+    return `${head}<div class="note" data-status="${esc(info.st)}" data-number="${info.posInGroup}"><div class="note-top"><div class="note-top-left">${numberBox('notes',i,info)}<strong>${esc(n.author||'Field note')}</strong><span class="tag ${info.slug}">${esc(info.st)} #${info.posInGroup}</span></div><span>${esc(n.at)}</span><div class="note-actions"><button class="edit-btn" aria-label="Edit note ${i+1}" ${saving||isEditing?'disabled':''} onclick="startEdit('notes',${i})">Edit</button><button class="remove" aria-label="Remove note ${i+1}" ${saving?'disabled':''} onclick="removeNote(${i})">Remove</button></div></div>${bodyHtml}${controls('notes',n,i,notes.length,info)}</div>`;
   }).join(''):'<div class="empty">No notes yet.</div>';
   document.querySelectorAll('.form button,#noteBtn').forEach(button=>button.disabled=saving);
+}
+function startEdit(kind,index){
+  if(saving)return;
+  const item=displayedItems(kind)[index];
+  if(!item)return;
+  editing={kind,id:item.id};
+  render();
+  const el=document.getElementById(kind==='todos'?'editInput':'editBody');
+  if(el){el.focus();if(el.setSelectionRange){const len=el.value.length;el.setSelectionRange(len,len);}}
+}
+function cancelEdit(){
+  editing=null;
+  render();
+}
+function handleEditKey(event,kind,id){
+  if(kind==='todos'&&event.key==='Enter'){event.preventDefault();saveEdit(kind,id);}
+  else if(kind==='notes'&&event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();saveEdit(kind,id);}
+  else if(event.key==='Escape'){event.preventDefault();cancelEdit();}
+}
+async function saveEdit(kind,id){
+  if(saving)return;
+  if(kind==='todos'){
+    const input=document.getElementById('editInput');
+    const text=input?input.value.trim():'';
+    if(!text){if(input)input.focus();return;}
+    editing=null;
+    await updateItem('todos',id,(items,i)=>{items[i]={...items[i],text};});
+  }else{
+    const authorEl=document.getElementById('editAuthor');
+    const bodyEl=document.getElementById('editBody');
+    const body=bodyEl?bodyEl.value.trim():'';
+    const author=authorEl?authorEl.value.trim()||'Field note':'Field note';
+    if(!body){if(bodyEl)bodyEl.focus();return;}
+    editing=null;
+    await updateItem('notes',id,(items,i)=>{items[i]={...items[i],author,body};});
+  }
 }
 async function addTodo(){const input=todoText;const text=input.value.trim();if(!text)return;await hydrateSharedState();state.todos.unshift({id:'t'+Date.now(),text,status:todoStatus.value,at:today()});state.todos=displayedItems('todos');input.value='';render();saveSharedState()}
 function removeTodo(index){const item=displayedItems('todos')[index];return updateItem('todos',item.id,(items,i)=>{items.splice(i,1)})}
@@ -323,7 +374,7 @@ async function addNote(){
 }
 render();
 hydrateSharedState();
-window.addEventListener('focus',()=>{if(!saving)hydrateSharedState()});
+window.addEventListener('focus',()=>{if(!saving&&!editing)hydrateSharedState()});
 </script>
 </body>
 </html>
