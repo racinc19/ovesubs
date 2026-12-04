@@ -604,5 +604,27 @@
     "records_url": "sub-docs/breck/index.html",
     "source": "Breck Electric subcontract and estimate ($68,485.00)",
     "updated": "2026-11-25"
+  },
+  "closet factory": {
+    "company": "CFLV LLC DBA Closet Factory",
+    "sheet_vendor": "Closet Factory",
+    "contact": "Brent Springall",
+    "phones": [
+      "435-375-5555",
+      "702-525-0566"
+    ],
+    "emails": [
+      "brent.springall@closetfactorysu.com"
+    ],
+    "address": "5523 W 290 N",
+    "city": "Hurricane",
+    "state": "UT",
+    "zip": "84737",
+    "license": "Utah DOPL #12217838-5501 (S220, exp 11/30/2027); Hurricane City Business License #10620 (exp 01/31/2027)",
+    "website": "https://closetfactory.com",
+    "trade": "Closets & laundry cabinetry",
+    "records_url": "sub-docs/closet-factory/index.html",
+    "source": "Business license CFLV email from Brent Springall, 2026-12-04",
+    "updated": "2026-12-04"
   }
 }
