@@ -44,7 +44,7 @@ button:hover{border-color:var(--green);color:#fff}
 .group-head.donow{background:rgba(34,197,94,.12);color:#86efac;border:1px solid rgba(34,197,94,.28)}
 .group-head.inprogress{background:rgba(59,130,246,.12);color:#93c5fd;border:1px solid rgba(59,130,246,.28)}
 .group-head.waiting{background:rgba(234,179,8,.12);color:#fde68a;border:1px solid rgba(234,179,8,.28)}
-.todo{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px;border:1px solid var(--bdr);border-radius:8px;background:rgba(255,255,255,.025)}
+.todo{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px;border:1px solid var(--bdr);border-radius:8px;background:rgba(255,255,255,.025);cursor:grab;user-select:none;transition:border-color .15s,box-shadow .15s,opacity .15s}
 .todo.done{opacity:.62}
 .todo.done .todo-title{text-decoration:line-through;color:var(--txt2)}
 .todo-title{font-weight:800;font-size:14px;overflow-wrap:anywhere}
@@ -67,7 +67,13 @@ button:hover{border-color:var(--green);color:#fff}
 .edit-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .edit-actions button{height:30px;padding:0 10px;font-size:12px}
 .notes{display:grid;gap:10px;padding:14px 16px}
-.note{border:1px solid var(--bdr);border-radius:8px;background:rgba(255,255,255,.025);padding:12px}
+.note{border:1px solid var(--bdr);border-radius:8px;background:rgba(255,255,255,.025);padding:12px;cursor:grab;user-select:none;transition:border-color .15s,box-shadow .15s,opacity .15s}
+.todo.dragging,.note.dragging{opacity:.45;border-color:var(--green);cursor:grabbing}
+.todo.drop-before,.note.drop-before{box-shadow:0 -3px 0 0 var(--green);border-top-color:var(--green)}
+.todo.drop-after,.note.drop-after{box-shadow:0 3px 0 0 var(--green);border-bottom-color:var(--green)}
+.drag-handle{display:inline-flex;align-items:center;justify-content:center;width:24px;height:28px;border-radius:6px;color:var(--dim);font-size:15px;line-height:1;letter-spacing:1px;cursor:grab;touch-action:none;flex-shrink:0;user-select:none}
+.drag-handle:hover{color:var(--txt);background:rgba(255,255,255,.06)}
+.drag-ghost{position:fixed;pointer-events:none;z-index:9999;opacity:.92;box-shadow:0 12px 28px rgba(0,0,0,.55);border:1px solid var(--green);background:var(--card2);border-radius:8px;padding:10px 12px;color:var(--txt);font-size:13px;font-weight:700;max-width:420px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .note-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--txt2);font-size:12px;margin-bottom:7px}
 .note-top-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .note-body{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -130,7 +136,7 @@ button:disabled,input:disabled,select:disabled{opacity:.4;cursor:default}
         </select>
         <button class="primary" onclick="addTodo()">Add</button>
       </div>
-      <p class="list-help">Numbered #1, #2, #3… within each status (Do now, In progress, Waiting). New items start at #1; change any item's number or use ↑ and ↓ to reorder.</p>
+      <p class="list-help">Numbered #1, #2, #3… within each status (Do now, In progress, Waiting). New items start at #1; grab and drag any item (or change its number) to reorder.</p>
       <div class="list" id="todoList"></div>
     </section>
 
@@ -188,9 +194,8 @@ function numberBox(kind,index,info){
 }
 function controls(kind,item,index,total,info){
   const label=kind==='todos'?'field item':'note';
-  const items=displayedItems(kind),same=i=>items[i]&&itemStatus(items[i])===itemStatus(item);
   const numOpts=Array.from({length:info.groupTotal},(_,k)=>k+1).map(n=>`<option value="${n}" ${n===info.posInGroup?'selected':''}>#${n}</option>`).join('');
-  return `<div class="item-controls"><select class="status-select" aria-label="Status for ${label} ${index+1}" data-kind="${kind}" data-index="${index}" onchange="changeStatus(this)" ${saving?'disabled':''}>${STATUSES.map(s=>`<option ${itemStatus(item)===s?'selected':''}>${s}</option>`).join('')}</select><button aria-label="Move ${label} ${index+1} up" onclick="moveItem('${kind}',${index},-1)" ${saving||!same(index-1)?'disabled':''}>↑</button><button aria-label="Move ${label} ${index+1} down" onclick="moveItem('${kind}',${index},1)" ${saving||!same(index+1)?'disabled':''}>↓</button><select class="num-select" aria-label="Order number for ${label} ${index+1}" data-kind="${kind}" data-index="${index}" onchange="changeNumberSelect(this)" ${saving||info.groupTotal<=1?'disabled':''}>${numOpts}</select></div>`;
+  return `<div class="item-controls"><select class="status-select" aria-label="Status for ${label} ${index+1}" data-kind="${kind}" data-index="${index}" onchange="changeStatus(this)" ${saving?'disabled':''}>${STATUSES.map(s=>`<option ${itemStatus(item)===s?'selected':''}>${s}</option>`).join('')}</select><select class="num-select" aria-label="Order number for ${label} ${index+1}" data-kind="${kind}" data-index="${index}" onchange="changeNumberSelect(this)" ${saving||info.groupTotal<=1?'disabled':''}>${numOpts}</select></div>`;
 }
 function displayedItems(kind){const items=kind==='notes'?state.notes.slice().reverse():state.todos.slice();return items.sort((a,b)=>STATUSES.indexOf(itemStatus(a))-STATUSES.indexOf(itemStatus(b)))}
 async function updateItem(kind,id,apply){
@@ -211,9 +216,28 @@ async function updateItem(kind,id,apply){
   }catch(error){syncChip.textContent=error.message}
   finally{saving=false;render()}
 }
-function moveItem(kind,index,direction){
-  const item=displayedItems(kind)[index];if(!item)return;
-  return updateItem(kind,item.id,(items,i)=>{const j=i+direction;if(j<0||j>=items.length||itemStatus(items[i])!==itemStatus(items[j]))return;[items[i],items[j]]=[items[j],items[i]]});
+function moveItemToStatusAndNumber(kind,index,targetStatus,rawTarget){
+  const items=displayedItems(kind),item=items[index];
+  if(!item)return;
+  const parsed=parseInt(rawTarget,10);
+  if(!Number.isFinite(parsed)){render();return;}
+  return updateItem(kind,item.id,(currentItems,currentIdx)=>{
+    const moved={...currentItems[currentIdx],status:targetStatus};
+    currentItems.splice(currentIdx,1);
+    const targetIndices=[];
+    currentItems.forEach((it,idx)=>{if(itemStatus(it)===targetStatus)targetIndices.push(idx)});
+    const targetPos=Math.max(1,Math.min(targetIndices.length+1,parsed));
+    if(targetIndices.length===0){
+      const targetOrder=STATUSES.indexOf(targetStatus);
+      let insertAt=currentItems.findIndex(it=>STATUSES.indexOf(itemStatus(it))>targetOrder);
+      if(insertAt<0)insertAt=currentItems.length;
+      currentItems.splice(insertAt,0,moved);
+    }else if(targetPos>targetIndices.length){
+      currentItems.splice(targetIndices[targetIndices.length-1]+1,0,moved);
+    }else{
+      currentItems.splice(targetIndices[targetPos-1],0,moved);
+    }
+  });
 }
 function moveItemToNumber(kind,index,rawTarget){
   const items=displayedItems(kind),item=items[index];
@@ -297,7 +321,7 @@ function render(){
     const bodyHtml=isEditing
       ?`<div class="edit-box"><input id="editInput" type="text" value="${esc(t.text)}" aria-label="Edit field item" onkeydown="handleEditKey(event,'todos','${esc(t.id)}')" ${saving?'disabled':''}><div class="edit-actions"><button class="primary" onclick="saveEdit('todos','${esc(t.id)}')" ${saving?'disabled':''}>Save</button><button onclick="cancelEdit()" ${saving?'disabled':''}>Cancel</button></div></div>`
       :`<div class="todo-title">${esc(t.text)}</div>`;
-    return `${head}<div class="todo" data-status="${esc(info.st)}" data-number="${info.posInGroup}">${numberBox('todos',i,info)}<div>${bodyHtml}<div class="todo-meta"><span class="tag ${info.slug}">${esc(info.st)} #${info.posInGroup}</span><span>${esc(t.at)}</span></div>${controls('todos',t,i,todos.length,info)}</div><div class="item-actions"><button class="edit-btn" aria-label="Edit field item ${i+1}" ${saving||isEditing?'disabled':''} onclick="startEdit('todos',${i})">Edit</button><button class="remove" ${saving?'disabled':''} onclick="removeTodo(${i})">Remove</button></div></div>`;
+    return `${head}<div class="todo" data-kind="todos" data-index="${i}" data-id="${esc(t.id)}" data-status="${esc(info.st)}" data-number="${info.posInGroup}">${numberBox('todos',i,info)}<div>${bodyHtml}<div class="todo-meta"><span class="tag ${info.slug}">${esc(info.st)} #${info.posInGroup}</span><span>${esc(t.at)}</span></div>${controls('todos',t,i,todos.length,info)}</div><div class="item-actions"><span class="drag-handle" title="Grab and drag to reorder" aria-label="Drag field item ${i+1} to reorder">⋮⋮</span><button class="edit-btn" aria-label="Edit field item ${i+1}" ${saving||isEditing?'disabled':''} onclick="startEdit('todos',${i})">Edit</button><button class="remove" ${saving?'disabled':''} onclick="removeTodo(${i})">Remove</button></div></div>`;
   }).join(''):'<div class="empty">No field items yet.</div>';
   noteList.innerHTML=notes.length?notes.map((n,i)=>{
     const info=groupInfo(notes,i);
@@ -306,7 +330,7 @@ function render(){
     const bodyHtml=isEditing
       ?`<div class="edit-box"><input id="editAuthor" type="text" value="${esc(n.author||'Field note')}" placeholder="Author" aria-label="Edit note author" onkeydown="handleEditKey(event,'notes','${esc(n.id)}')" ${saving?'disabled':''}><textarea id="editBody" aria-label="Edit note body" onkeydown="handleEditKey(event,'notes','${esc(n.id)}')" ${saving?'disabled':''}>${esc(n.body)}</textarea><div class="edit-actions"><button class="primary" onclick="saveEdit('notes','${esc(n.id)}')" ${saving?'disabled':''}>Save</button><button onclick="cancelEdit()" ${saving?'disabled':''}>Cancel</button></div></div>`
       :`<div class="note-body">${esc(n.body)}</div>`;
-    return `${head}<div class="note" data-status="${esc(info.st)}" data-number="${info.posInGroup}"><div class="note-top"><div class="note-top-left">${numberBox('notes',i,info)}<strong>${esc(n.author||'Field note')}</strong><span class="tag ${info.slug}">${esc(info.st)} #${info.posInGroup}</span></div><span>${esc(n.at)}</span><div class="note-actions"><button class="edit-btn" aria-label="Edit note ${i+1}" ${saving||isEditing?'disabled':''} onclick="startEdit('notes',${i})">Edit</button><button class="remove" aria-label="Remove note ${i+1}" ${saving?'disabled':''} onclick="removeNote(${i})">Remove</button></div></div>${bodyHtml}${controls('notes',n,i,notes.length,info)}</div>`;
+    return `${head}<div class="note" data-kind="notes" data-index="${i}" data-id="${esc(n.id)}" data-status="${esc(info.st)}" data-number="${info.posInGroup}"><div class="note-top"><div class="note-top-left">${numberBox('notes',i,info)}<strong>${esc(n.author||'Field note')}</strong><span class="tag ${info.slug}">${esc(info.st)} #${info.posInGroup}</span></div><span>${esc(n.at)}</span><div class="note-actions"><span class="drag-handle" title="Grab and drag to reorder" aria-label="Drag note ${i+1} to reorder">⋮⋮</span><button class="edit-btn" aria-label="Edit note ${i+1}" ${saving||isEditing?'disabled':''} onclick="startEdit('notes',${i})">Edit</button><button class="remove" aria-label="Remove note ${i+1}" ${saving?'disabled':''} onclick="removeNote(${i})">Remove</button></div></div>${bodyHtml}${controls('notes',n,i,notes.length,info)}</div>`;
   }).join(''):'<div class="empty">No notes yet.</div>';
   document.querySelectorAll('.form button,#noteBtn').forEach(button=>button.disabled=saving);
 }
@@ -375,6 +399,111 @@ async function addNote(){
 render();
 hydrateSharedState();
 window.addEventListener('focus',()=>{if(!saving&&!editing)hydrateSharedState()});
+(function initGrabDrag(){
+  let drag=null;
+  function clearIndicators(){
+    document.querySelectorAll('.drop-before,.drop-after').forEach(el=>el.classList.remove('drop-before','drop-after'));
+  }
+  function cardLabel(card){
+    const t=card.querySelector('.todo-title,.note-body');
+    return t?t.textContent.trim().slice(0,60):'Item';
+  }
+  function onPointerMove(e){
+    if(!drag)return;
+    if(!drag.active){
+      if(Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<6)return;
+      drag.active=true;
+      drag.card.classList.add('dragging');
+      const g=document.createElement('div');
+      g.className='drag-ghost';
+      g.textContent=cardLabel(drag.card);
+      document.body.appendChild(g);
+      drag.ghost=g;
+    }
+    if(drag.ghost){
+      drag.ghost.style.left=(e.clientX+14)+'px';
+      drag.ghost.style.top=(e.clientY+14)+'px';
+    }
+    const container=drag.kind==='todos'?todoList:noteList;
+    const cards=Array.from(container.querySelectorAll('.todo[data-kind],.note[data-kind]'));
+    let best=null,bestPos='before';
+    for(const c of cards){
+      const r=c.getBoundingClientRect();
+      if(e.clientY>=r.top&&e.clientY<=r.bottom){
+        best=c;
+        bestPos=(e.clientY<r.top+r.height/2)?'before':'after';
+        break;
+      }
+    }
+    if(!best&&cards.length){
+      const first=cards[0].getBoundingClientRect();
+      const last=cards[cards.length-1].getBoundingClientRect();
+      if(e.clientY<first.top){best=cards[0];bestPos='before';}
+      else if(e.clientY>last.bottom){best=cards[cards.length-1];bestPos='after';}
+    }
+    clearIndicators();
+    if(best&&best!==drag.card){
+      best.classList.add(bestPos==='before'?'drop-before':'drop-after');
+      drag.dropTarget=best;
+      drag.dropPos=bestPos;
+    }else{
+      drag.dropTarget=null;
+    }
+  }
+  function cleanup(){
+    window.removeEventListener('pointermove',onPointerMove);
+    window.removeEventListener('pointerup',onPointerUp);
+    window.removeEventListener('pointercancel',cleanup);
+    clearIndicators();
+    if(drag){
+      drag.card.classList.remove('dragging');
+      if(drag.ghost)drag.ghost.remove();
+      drag=null;
+    }
+  }
+  function onPointerUp(){
+    const current=drag;
+    cleanup();
+    if(!current||!current.active||!current.dropTarget)return;
+    const targetStatus=current.dropTarget.dataset.status;
+    const targetNum=Number(current.dropTarget.dataset.number);
+    const fromNum=Number(current.card.dataset.number);
+    if(targetStatus===current.fromStatus){
+      let newNum=current.dropPos==='before'?targetNum:targetNum+1;
+      if(fromNum<newNum)newNum-=1;
+      if(newNum!==fromNum)moveItemToNumber(current.kind,current.index,newNum);
+    }else{
+      const newNum=current.dropPos==='before'?targetNum:targetNum+1;
+      moveItemToStatusAndNumber(current.kind,current.index,targetStatus,newNum);
+    }
+  }
+  [todoList,noteList].forEach(list=>{
+    list.addEventListener('pointerdown',e=>{
+      if(saving)return;
+      if(e.pointerType==='mouse'&&e.button!==0)return;
+      if(e.target.closest('input,select,textarea,button,a,label'))return;
+      const card=e.target.closest('.todo[data-kind],.note[data-kind]');
+      if(!card)return;
+      if(editing&&editing.kind===card.dataset.kind&&editing.id===card.dataset.id)return;
+      drag={
+        kind:card.dataset.kind,
+        index:Number(card.dataset.index),
+        id:card.dataset.id,
+        fromStatus:card.dataset.status,
+        card,
+        startX:e.clientX,
+        startY:e.clientY,
+        active:false,
+        ghost:null,
+        dropTarget:null,
+        dropPos:'before'
+      };
+      window.addEventListener('pointermove',onPointerMove);
+      window.addEventListener('pointerup',onPointerUp);
+      window.addEventListener('pointercancel',cleanup);
+    });
+  });
+})();
 </script>
 </body>
 </html>
