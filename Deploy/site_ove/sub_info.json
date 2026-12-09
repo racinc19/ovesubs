@@ -605,6 +605,25 @@
     "source": "Breck Electric subcontract and estimate ($68,485.00)",
     "updated": "2026-11-25"
   },
+  "ironhorse": {
+    "company": "Ironhorse Welding and Design LLC",
+    "sheet_vendor": "Ironhorse Welding and Design LLC",
+    "contact": "Kody Tullis",
+    "phones": [
+      "435-559-3683"
+    ],
+    "emails": [
+      "kody@ironhorseweld.com"
+    ],
+    "address": "2611 W 200 S",
+    "city": "Hurricane",
+    "state": "UT",
+    "zip": "84737",
+    "trade": "Custom railing and handrail",
+    "records_url": "sub-docs/ironhorse/index.html",
+    "source": "Estimate 1148, subcontract correspondence, compliance paperwork, and Invoice 1287",
+    "updated": "2026-12-08"
+  },
   "closet factory": {
     "company": "CFLV LLC DBA Closet Factory",
     "sheet_vendor": "Closet Factory",
